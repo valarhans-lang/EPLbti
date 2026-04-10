@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EPL‑BTI 人格测试</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:#eef2f8;color:#222;display:flex;flex-direction:column;align-items:center;}
+header{background:#0d1b3f;width:100%;text-align:center;padding:1.2rem 0;color:#fff;font-size:1.6rem;font-weight:700;}
+main{width:100%;max-width:480px;margin-top:2rem;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,0.1);padding:2rem;}
+#progressBar{height:8px;background:#ddd;border-radius:4px;overflow:hidden;margin-bottom:1.6rem;}
+#progress{height:100%;width:0%;background:linear-gradient(90deg,#007aff,#00d4ff);transition:width 0.3s ease;}
+.question h2{font-size:1.2rem;margin-bottom:1rem;font-weight:600;text-align:center;}
+.optionBtn{width:100%;padding:0.9rem;margin:0.6rem 0;background:#007aff;color:#fff;border:none;border-radius:8px;font-size:1rem;cursor:pointer;transition:0.2s;}
+.optionBtn:hover{background:#005ecc;}
+#resultSection{text-align:center;margin-top:1rem;display:none;}
+#resultLogos img{width:72px;height:72px;margin:0.5rem;}
+#shareBtn{margin-top:1.5rem;padding:0.8rem 1.2rem;background:#ffce00;font-weight:700;border:none;border-radius:8px;cursor:pointer;}
+</style>
+</head>
+<body>
+
+<header>EPL‑BTI 人格测试</header>
+
+<main id="mainContent">
+  <div id="progressBar"><div id="progress"></div></div>
+  <div id="questionContainer"></div>
+
+  <div id="resultSection">
+    <h2>你的推荐俱乐部</h2>
+    <div id="resultLogos"></div>
+    <button id="shareBtn">分享结果图片</button>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+// 25-26赛季英超队徽映射
+const clubLogos = {
+  "阿森纳":"https://cdnlogo.com/logos/arsenal.svg",
+  "阿斯顿维拉":"https://cdnlogo.com/logos/aston-villa.svg",
+  "伯恩茅斯":"https://cdnlogo.com/logos/afc-bournemouth.svg",
+  "布伦特福德":"https://cdnlogo.com/logos/brentford.svg",
+  "布莱顿":"https://cdnlogo.com/logos/brighton-hove-albion.svg",
+  "切尔西":"https://cdnlogo.com/logos/chelsea.svg",
+  "水晶宫":"https://cdnlogo.com/logos/crystal-palace.svg",
+  "埃弗顿":"https://cdnlogo.com/logos/everton.svg",
+  "富勒姆":"https://cdnlogo.com/logos/fulham.svg",
+  "利兹联":"https://cdnlogo.com/logos/leeds-united.svg",
+  "利物浦":"https://cdnlogo.com/logos/liverpool.svg",
+  "曼城":"https://cdnlogo.com/logos/manchester-city.svg",
+  "曼联":"https://cdnlogo.com/logos/manchester-united.svg",
+  "纽卡斯尔联":"https://cdnlogo.com/logos/newcastle-united.svg",
+  "诺丁汉森林":"https://cdnlogo.com/logos/nottingham-forest.svg",
+  "西汉姆联":"https://cdnlogo.com/logos/west-ham-united.svg",
+  "桑德兰":"https://cdnlogo.com/logos/sunderland.svg",
+  "热刺":"https://cdnlogo.com/logos/tottenham-hotspur.svg",
+  "狼队":"https://cdnlogo.com/logos/wolverhampton-wanderers.svg",
+  "莱斯特城":"https://cdnlogo.com/logos/leicester-city.svg"
+};
+
+// 20道题
+const questions=[
+  {q:"你喜欢的比赛风格更偏向哪种？",options:["快速反击、一触即发","控球传导、节奏掌控","稳固防守、铁桶阵","高压逼抢、全面压制"]},
+  {q:"如果要选一支‘永不放弃’的队伍，你最欣赏的是？",options:["善于逆转、从不认输","稳定发挥、持续威胁","不惧强敌、防守见长","勇于冲击、敢打敢拼"]},
+  {q:"你更看重球队历史上的什么成就？",options:["足坛顶级冠军次数","长期稳定争冠位置","面对强队的坚韧表现","赢下关键德比和经典战役"]},
+  {q:"对于比赛中出现失误，你的态度是？",options:["快速调整、马上反击","理性分析、逐渐夺回节奏","稳住后防、等待机会","马上高位逼抢、追回场面"]},
+  {q:"你更欣赏哪种球员特质？",options:["冲击力强的突破手","精准传球的策划者","防守纪律严明的后卫","体能超群的全面型选手"]},
+  {q:"在战术选择上，你偏向于？",options:["强攻型、进球优先","传控型、掌控比赛","收缩型、稳守反击","节奏型、高压逼抢"]},
+  {q:"你认为球队精神最关键的是什么？",options:["永不言弃的斗志","集体协作的默契","稳定冷静的执行力","永远领先的侵略性"]},
+  {q:"你理想中的比赛节奏是？",options:["高速推进节奏","中速控球节奏","慢速稳健节奏","节奏变化多端"]},
+  {q:"如果这支队伍进入欧战，你最希望他们表现如何？",options:["冲击冠军、一路杀进决赛","稳住小组、实力发挥","爆冷逆袭、热身对手","高压压制、踢出风格"]},
+  {q:"面对强队，你认为最有效的策略是？",options:["全力进攻赢下比分","掌控球权牵制对方","稳守反击等待机会","施压对手逼抢抢回球权"]},
+  {q:"你更倾向支持哪种球队文化？",options:["传统荣誉、长期冠军积累","团队合作、从不单打独斗","稳固防守、让对手难以破门","快速节奏、比赛充满激情"]},
+  {q:"对于球队主场氛围，你最看重？",options:["球迷激情、如火焰燃烧","整体氛围统一有力","精密组织与礼貌秩序","嘶吼鼓劲、持续压迫感"]},
+  {q:"你更喜欢哪种类型的进球方式？",options:["快速突破直塞破门","精妙配合传控射门","反击中抓住机会得分","逼抢中夺回球权后得分"]},
+  {q:"对你而言，球队最重要的价值观是？",options:["争冠永不放弃","团结协作、无私贡献","稳健把控细节","勇敢拼搏、先手制胜"]},
+  {q:"你觉得比赛中最让人激动的是？",options:["瞬间进球改变战局","整体配合组织成功","后防稳固化解危机","高压逼抢连连夺回"]},
+  {q:"如果要你写一句球队口号，你会选？",options:["永不妥协","团结创造未来","坚不可摧","无时无刻全力以赴"]},
+  {q:"在英超联赛中，你最欣赏哪种成绩？",options:["英超冠军次数最多","长期稳定排名前列","面对强敌稳如磐石","刷新积分纪录和单场压制"]},
+  {q:"球队在落后时你的首选策略是？",options:["马上加强进攻弥补比分","耐心控球寻找机会","稳住防线不丢更多球","逼抢夺回节奏再反攻"]},
+  {q:"你更喜欢哪种类型的比赛画面？",options:["对方禁区内连番攻势","中场区域精准传控","禁区外围稳固防守","对方球门前高压逼抢"]},
+  {q:"如果比赛进入点球大战，你最希望球队？",options:["果断射门、积极拼搏","稳重应对、精准射门","守门员英雄、稳固防线","心态坚韧、心理抗压强"]},
+];
+
+let currentQuestion=0,answers=[];
+
+function showQuestion(){
+  const container=document.getElementById('questionContainer');
+  container.innerHTML=`<div class="question"><h2>题 ${currentQuestion+1}/${questions.length}</h2></div>`;
+  const q=questions[currentQuestion];
+  q.options.forEach((opt,idx)=>{
+    const btn=document.createElement('button');
+    btn.className='optionBtn';
+    btn.textContent=opt;
+    btn.onclick=()=>{
+      answers.push(idx);
+      currentQuestion++;
+      updateProgress();
+      if(currentQuestion<questions.length) showQuestion(); else displayResult();
+    };
+    container.appendChild(btn);
+  });
+}
+
+function updateProgress(){
+  document.getElementById('progress').style.width=`${(currentQuestion/questions.length)*100}%`;
+}
+
+function calculateResult(){
+  const score=[0,0,0,0];
+  answers.forEach(a=>score[a]++);
+  const sorted=score.map((s,i)=>({s,i})).sort((a,b)=>b.s-a.s).slice(0,2).map(o=>o.i);
+  const map=[["曼联","阿森纳","利物浦","曼城"],["切尔西","热刺","阿斯顿维拉","布莱顿"]];
+  return sorted.map(idx=>map[0][idx%4]);
+}
+
+function displayResult(){
+  const teams=calculateResult();
+  document.getElementById('questionContainer').style.display='none';
+  const logos=document.getElementById('resultLogos');
+  teams.forEach(t=>{
+    const img=document.createElement('img');
+    img.src=clubLogos[t]||"";
+    img.alt=t;
+    logos.appendChild(img);
+  });
+  document.getElementById('resultSection').style.display='block';
+}
+
+document.getElementById('shareBtn').addEventListener('click',()=>{
+  html2canvas(document.getElementById('mainContent')).then(canvas=>{
+    canvas.toBlob(blob=>{
+      const file=new File([blob],'EPL-BTI.png',{type:'image/png'});
+      if(navigator.share) navigator.share({files:[file],title:'EPL‑BTI 测试结果'});
+      else{ const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download='EPL-BTI.png'; a.click(); }
+    });
+  });
+});
+
+// 初始化
+showQuestion();updateProgress();
+</script>
